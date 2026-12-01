@@ -413,6 +413,7 @@ FActorIOExpressionDetailBuilder::FActorIOExpressionDetailBuilder()
 {
 	Expr = nullptr;
 	ParentCustomization = nullptr;
+	bAllowEdit = true;
 	bAllowRemove = true;
 	bAllowDragDrop = true;
 	bAllowDragDropOnto = false;
@@ -591,7 +592,8 @@ void FActorIOExpressionDetailBuilder::GenerateHeaderRowContent(FDetailWidgetRow&
 			FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Duplicate")
 		);
 	}
-
+	
+	NodeRow.IsEnabled(bAllowEdit);
 	RefreshHeader();
 }
 
@@ -647,9 +649,9 @@ FReply FActorIOExpressionDetailBuilder::OnClick_FixErrors()
 
 void FActorIOExpressionDetailBuilder::OnClick_Remove()
 {
-	FActorIOExpressionBase* ExprBase = Expr ? Expr->GetMutablePtr() : nullptr;
-	FActorIOExpressionContainer* ExprContainer = ExprBase ? ExprBase->GetContainer() : nullptr;
-	if (!ExprBase || !ExprContainer || !PropExpressionArray.IsValid()) return;
+	// Get container from ParentCustomization because removal needs to work for invalid expressions too.
+	FActorIOExpressionContainer* ExprContainer = ParentCustomization ? ParentCustomization->GetContainerData() : nullptr;
+	if (!ExprContainer || !PropExpression.IsValid() || !PropExpressionArray.IsValid()) return;
 
 	TArray<UObject*> OuterObjects;
 	PropExpressionArray->GetOuterObjects(OuterObjects);
@@ -662,7 +664,7 @@ void FActorIOExpressionDetailBuilder::OnClick_Remove()
 
 	PropExpressionArray->NotifyPreChange();
 
-	const int32 ExprIdx = ExprContainer->GetExpressionIdx(ExprBase);
+	const int32 ExprIdx = PropExpression->GetIndexInArray();
 	ExprContainer->RemoveExpression(ExprIdx);
 
 	PropExpressionArray->NotifyPostChange(EPropertyChangeType::ArrayRemove);
@@ -2069,6 +2071,27 @@ TSharedRef<FActorIOExpressionDetailBuilder> FActorIOInvalidExpressionBuilder::Ma
 	TSharedRef<FActorIOInvalidExpressionBuilder> Builder = MakeShareable(new FActorIOInvalidExpressionBuilder);
 	Builder->SetAllowDragDrop(false);
 	return Builder;
+}
+
+void FActorIOInvalidExpressionBuilder::GenerateChildContent(IDetailChildrenBuilder& ChildrenBuilder)
+{
+	FActorIOExpressionContainer* ExprContainer = ParentCustomization ? ParentCustomization->GetContainerData() : nullptr;
+	if (!ExprContainer || !PropExpression.IsValid() || !PropExpressionArray.IsValid()) return;
+
+	const int32 ExprIdx = PropExpression->GetIndexInArray();
+	for (int32 ChildIdx : ExprContainer->GetChildExpressionIdxs(ExprIdx))
+	{
+		TInstancedStruct<FActorIOExpressionBase>& ChildExpr = ExprContainer->GetExpression(ChildIdx);
+		TSharedPtr<IPropertyHandle> PropChildExpr = ParentCustomization->GetExpressionProperty(ChildIdx);
+
+		TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(ChildExpr.IsValid() ? ChildExpr.GetPtr()->GetTypeName() : NAME_None);
+		Builder->SetExpression(PropChildExpr, &ChildExpr);
+		Builder->SetParentCustomization(ParentCustomization);
+		Builder->SetAllowEdit(false);
+		Builder->SetAllowRemove(false);
+		Builder->SetAllowDragDrop(false);
+		ChildrenBuilder.AddCustomBuilder(Builder);
+	}
 }
 
 void FActorIOInvalidExpressionBuilder::RefreshHeader()

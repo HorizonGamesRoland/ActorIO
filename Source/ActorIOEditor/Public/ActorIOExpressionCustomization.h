@@ -131,6 +131,9 @@ public:
 	/** Set custom header text for this expression. */
 	void SetHeaderTextOverride(const FText& InText) { HeaderTextOverride = InText; }
 
+	/** Set whether this expression can be edited. */
+	void SetAllowEdit(bool bEnabled) { bAllowEdit = bEnabled; }
+
 	/** Set whether this expression can be removed. */
 	void SetAllowRemove(bool bEnabled) { bAllowRemove = bEnabled; }
 
@@ -171,6 +174,9 @@ protected:
 
 	/** Custom text to use for the header row. */
 	TOptional<FText> HeaderTextOverride;
+
+	/** Whether this expression can be edited. */
+	bool bAllowEdit;
 
 	/** Whether this expression can be removed. */
 	bool bAllowRemove;
@@ -447,6 +453,7 @@ public:
 	static TSharedRef<FActorIOExpressionDetailBuilder> MakeInstance();
 
 	//~ Begin FActorIOExpressionDetailBuilder Interface
+	virtual void GenerateChildContent(IDetailChildrenBuilder& ChildrenBuilder) override;
 	virtual bool WholeRowHeader() const override { return true; }
 	virtual void RefreshHeader() override;
 	//~ End FActorIOExpressionDetailBuilder Interface

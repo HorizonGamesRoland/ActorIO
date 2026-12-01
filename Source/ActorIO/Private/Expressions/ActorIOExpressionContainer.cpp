@@ -513,8 +513,8 @@ void FActorIOExpressionContainer::DebugDumpContainerData() const
 	for (int32 Idx = 0; Idx != Num; ++Idx)
 	{
 		const FActorIOExpressionBase* Expr = GetExpressionPtr(Idx);
-		const FString& TypeStr = ExprTypes.Add_GetRef(Expr->GetTypeName().ToString());
-		const FString& ValueStr = ExprValues.Add_GetRef(Expr->ToString());
+		const FString& TypeStr = ExprTypes.Add_GetRef(Expr ? Expr->GetTypeName().ToString() : TEXT("<Unknown>"));
+		const FString& ValueStr = ExprValues.Add_GetRef(Expr ? Expr->ToString() : TEXT(""));
 		LongestTypeLength = FMath::Max(LongestTypeLength, TypeStr.Len());
 	}
 
