@@ -191,21 +191,21 @@ void FActorIOExpressionContainerCustomization::CustomizeChildren(TSharedRef<IPro
 	// Workaround for a very specific issue regarding copy pasting the container property, and the old-new values match exactly.
 	// In this case, the container reference becomes invalid but no serialization is triggered in the editor.
 	// This messes up the container pointer for some reason, so we are going to trigger a fixup now.
-	// In reality this should be handled by the paste action / property text import but overriding these are complicated.
+	// In reality this should be handled by the paste action / property text import but overriding these at the right time is complicated.
 	TInstancedStruct<FActorIOExpressionBase>& RootExpr = ExprContainer->GetExpression(0);
-	if (RootExpr.GetPtr()->GetContainer() != ExprContainer)
+	if (RootExpr.IsValid() && RootExpr.GetPtr()->GetContainer() != ExprContainer)
 	{
 		ExprContainer->FixupContainerReferences();
 	}
 
-	if (bHideRootExpression)
+	if (RootExpr.IsValid() && bHideRootExpression)
 	{
 		for (int32 ChildIdx : ExprContainer->GetChildExpressionIdxs(0))
 		{
 			TInstancedStruct<FActorIOExpressionBase>& ChildExpr = ExprContainer->GetExpression(ChildIdx);
 			TSharedPtr<IPropertyHandle> PropChildExpr = GetExpressionProperty(ChildIdx);
 
-			TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(ChildExpr.GetPtr()->GetTypeName());
+			TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(ChildExpr.IsValid() ? ChildExpr.GetPtr()->GetTypeName() : NAME_None);
 			Builder->SetExpression(PropChildExpr, &ChildExpr);
 			Builder->SetParentCustomization(this);
 			StructBuilder.AddCustomBuilder(Builder);
@@ -214,7 +214,7 @@ void FActorIOExpressionContainerCustomization::CustomizeChildren(TSharedRef<IPro
 	else
 	{
 		TSharedPtr<IPropertyHandle> PropRootExpr = GetExpressionProperty(0);
-		TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(RootExpr.GetPtr()->GetTypeName());
+		TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(RootExpr.IsValid() ? RootExpr.GetPtr()->GetTypeName() : NAME_None);
 		Builder->SetExpression(PropRootExpr, &RootExpr);
 		Builder->SetParentCustomization(this);
 		StructBuilder.AddCustomBuilder(Builder);
@@ -420,10 +420,6 @@ FActorIOExpressionDetailBuilder::FActorIOExpressionDetailBuilder()
 
 void FActorIOExpressionDetailBuilder::GenerateHeaderRowContent(FDetailWidgetRow& NodeRow)
 {
-	FActorIOExpressionBase* ExprBase = Expr ? Expr->GetMutablePtr() : nullptr;
-	FActorIOExpressionContainer* ExprContainer = ExprBase ? ExprBase->GetContainer() : nullptr;
-	if (!ExprBase || !ExprContainer) return;
-
 	if (WholeRowHeader())
 	{
 		NodeRow
@@ -509,8 +505,8 @@ void FActorIOExpressionDetailBuilder::GenerateHeaderRowContent(FDetailWidgetRow&
 		]
 	];
 
-	FActorIOFunctionExpressionBase* FunctionExpr = Expr->GetMutablePtr<FActorIOFunctionExpressionBase>();
-	if (FunctionExpr && ExprContainer->IsConditionContainer())
+	FActorIOFunctionExpressionBase* FunctionExpr = Expr ? Expr->GetMutablePtr<FActorIOFunctionExpressionBase>() : nullptr;
+	if (FunctionExpr && FunctionExpr->GetContainer() && FunctionExpr->GetContainer()->IsConditionContainer())
 	{
 		ExtensionBox->AddSlot()
 		.Padding(4.0f, 1.0f, 0.0f, 1.0f)
@@ -586,12 +582,15 @@ void FActorIOExpressionDetailBuilder::GenerateHeaderRowContent(FDetailWidgetRow&
 		];
 	}
 
-	FUIAction Action_Duplicate(FExecuteAction::CreateSP(this, &FActorIOExpressionDetailBuilder::OnClick_Duplicate));
-	NodeRow.AddCustomContextMenuAction(Action_Duplicate,
-		LOCTEXT("ExpressionEd_DuplicateExpression", "Duplicate Expression"),
-		LOCTEXT("ExpressionEd_DuplicateExpressionTooltip", "Duplicate the selected expression"),
-		FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Duplicate")
-	);
+	if (Expr && Expr->IsValid())
+	{
+		FUIAction Action_Duplicate(FExecuteAction::CreateSP(this, &FActorIOExpressionDetailBuilder::OnClick_Duplicate));
+		NodeRow.AddCustomContextMenuAction(Action_Duplicate,
+			LOCTEXT("ExpressionEd_DuplicateExpression", "Duplicate Expression"),
+			LOCTEXT("ExpressionEd_DuplicateExpressionTooltip", "Duplicate the selected expression"),
+			FSlateIcon(FAppStyle::GetAppStyleSetName(), "Icons.Duplicate")
+		);
+	}
 
 	RefreshHeader();
 }
@@ -2039,7 +2038,7 @@ void FActorIOGroupExpressionBuilder::OnClick_AddExpression(FString InKeyword)
 {
 	FActorIOGroupExpression* GroupExpr = Expr ? Expr->GetMutablePtr<FActorIOGroupExpression>() : nullptr;
 	FActorIOExpressionContainer* ExprContainer = GroupExpr ? GroupExpr->GetContainer() : nullptr;
-	if (!GroupExpr || !ExprContainer || !!PropExpressionArray.IsValid()) return;
+	if (!GroupExpr || !ExprContainer || !PropExpressionArray.IsValid()) return;
 
 	TInstancedStruct<FActorIOExpressionBase> NewExprInstance = FActorIOExpressionParser::NewExpressionFromKeyword(InKeyword);
 	if (!NewExprInstance.IsValid()) return;
@@ -2067,7 +2066,9 @@ void FActorIOGroupExpressionBuilder::OnClick_AddExpression(FString InKeyword)
 
 TSharedRef<FActorIOExpressionDetailBuilder> FActorIOInvalidExpressionBuilder::MakeInstance()
 {
-	return MakeShareable(new FActorIOInvalidExpressionBuilder);
+	TSharedRef<FActorIOInvalidExpressionBuilder> Builder = MakeShareable(new FActorIOInvalidExpressionBuilder);
+	Builder->SetAllowDragDrop(false);
+	return Builder;
 }
 
 void FActorIOInvalidExpressionBuilder::RefreshHeader()
