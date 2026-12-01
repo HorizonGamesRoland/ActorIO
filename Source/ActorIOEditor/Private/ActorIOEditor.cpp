@@ -49,10 +49,10 @@ void FActorIOEditor::StartupModule()
 
 	// Initialize expression detail builder registry.
 	ExpressionBuilderRegistry = MakeUnique<FActorIOExpressionBuilderRegistry>();
-	ExpressionBuilderRegistry->RegisterExpressionBuilder(TEXT("Literal"), FOnGetExpressionDetailBuilder::CreateStatic(FActorIOLiteralExpressionBuilder::MakeInstance), false, false);
-	ExpressionBuilderRegistry->RegisterExpressionBuilder(TEXT("BlueprintFunction"), FOnGetExpressionDetailBuilder::CreateStatic(FActorIOBlueprintFunctionExpressionBuilder::MakeInstance), true, true);
-	ExpressionBuilderRegistry->RegisterExpressionBuilder(TEXT("Compare"), FOnGetExpressionDetailBuilder::CreateStatic(FActorIOCompareExpressionBuilder::MakeInstance), true, false);
-	ExpressionBuilderRegistry->RegisterExpressionBuilder(TEXT("Group"), FOnGetExpressionDetailBuilder::CreateStatic(FActorIOGroupExpressionBuilder::MakeInstance), true, false);
+	ExpressionBuilderRegistry->RegisterExpressionBuilder("Literal", FOnGetExpressionDetailBuilder::CreateStatic(FActorIOLiteralExpressionBuilder::MakeInstance), false, false);
+	ExpressionBuilderRegistry->RegisterExpressionBuilder("BlueprintFunction", FOnGetExpressionDetailBuilder::CreateStatic(FActorIOBlueprintFunctionExpressionBuilder::MakeInstance), true, true);
+	ExpressionBuilderRegistry->RegisterExpressionBuilder("Compare", FOnGetExpressionDetailBuilder::CreateStatic(FActorIOCompareExpressionBuilder::MakeInstance), true, false);
+	ExpressionBuilderRegistry->RegisterExpressionBuilder("Group", FOnGetExpressionDetailBuilder::CreateStatic(FActorIOGroupExpressionBuilder::MakeInstance), true, false);
 
 	// Initialize expression value provider.
 	ExpressionValueProvider = MakeUnique<FActorIOExpressionValueProvider>();

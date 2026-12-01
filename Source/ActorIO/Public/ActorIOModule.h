@@ -18,6 +18,9 @@ private:
 
 public:
 
+	/** @return The runtime module of the Actor I/O plugin. */
+	static FActorIOModule& Get();
+
 	/** @return The global expression registry instance. */
 	FActorIOExpressionRegistry* GetExpressionRegistry() const { return ExpressionRegistry.Get(); }
 

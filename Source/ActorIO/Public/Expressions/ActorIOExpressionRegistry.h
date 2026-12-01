@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "ActorIO.h"
+#include "CoreMinimal.h"
 #include INSTANCED_STRUCT_H
 
 struct FActorIOExpressionBase;
@@ -34,12 +34,6 @@ public:
 
 	/** @return The global registry instance of the module. */
 	static FActorIOExpressionRegistry& Get();
-
-	/** Register core expression types on module startup. */
-	void Initialize();
-
-	/** Cleanup before module shutdown. */
-	void Shutdown();
 
 	/**
 	 * Register a new expression type.
