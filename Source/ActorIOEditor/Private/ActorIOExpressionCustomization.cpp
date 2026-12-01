@@ -480,7 +480,7 @@ void FActorIOExpressionDetailBuilder::GenerateHeaderRowContent(FDetailWidgetRow&
 		];
 	}
 
-	if (bAllowDragDrop)
+	if (bAllowDragDrop && PropExpression.IsValid())
 	{
 		int32 ExpressionIdx = PropExpression->GetIndexInArray();
 		NodeRow.DragDropHandler(MakeShared<FActorIOExpressionDragDropHandler>(ParentCustomization, ExpressionIdx, bAllowDragDropOnto));
@@ -516,7 +516,7 @@ void FActorIOExpressionDetailBuilder::GenerateHeaderRowContent(FDetailWidgetRow&
 		.AutoWidth()
 		[
 #if UE_VERSION_NEWER_THAN(5, 5, ENGINE_PATCH_VERSION)
-			PropertyCustomizationHelpers::MakeCustomButton(FCoreStyle::Get().GetBrush("Icons.Rotate180"), FSimpleDelegate::CreateSP(this, &FActorIOBlueprintFunctionExpressionBuilder::OnClick_Negate),
+			PropertyCustomizationHelpers::MakeCustomButton(FCoreStyle::Get().GetBrush("Icons.Rotate180"), FSimpleDelegate::CreateSP(this, &FActorIOExpressionDetailBuilder::OnClick_Negate),
 				LOCTEXT("ExpressionEd_Negate", "Negate Expression"))
 #else
 			SNew(SBox)
@@ -710,7 +710,7 @@ void FActorIOExpressionDetailBuilder::OnClick_Duplicate()
 	}
 
 	FActorIOExpressionBase* ParentExpr = ExprContainer->GetExpressionPtr(ExprParentIdx);
-	if (!ParentExpr->CanEditChildExpressions())
+	if (!ParentExpr || !ParentExpr->CanEditChildExpressions())
 	{
 		return;
 	}
@@ -1384,7 +1384,10 @@ void FActorIOBlueprintFunctionExpressionBuilder::GenerateChildContent(IDetailChi
 			TSharedPtr<IPropertyHandle> PropChildExpr = ParentCustomization->GetExpressionProperty(ChildExpressionIdxs[Idx]);
 
 			FString ChildExprPropName;
-			ChildExpr.GetPtr()->GetMetadata(TEXT("PropName"), ChildExprPropName);
+			if (ChildExpr.IsValid())
+			{
+				ChildExpr.GetPtr()->GetMetadata(TEXT("PropName"), ChildExprPropName);
+			}
 
 			// Find the function parameter that this child expression represents.
 			FProperty* Param = nullptr;
@@ -1402,7 +1405,7 @@ void FActorIOBlueprintFunctionExpressionBuilder::GenerateChildContent(IDetailChi
 
 			const FText ChildExprDisplayName = Param ? Param->GetDisplayNameText() : LOCTEXT("ExpressionEd_UnknownParamName", "<Unknown>");
 
-			TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(ChildExpr.GetPtr()->GetTypeName());
+			TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(ChildExpr.IsValid() ? ChildExpr.GetPtr()->GetTypeName() : NAME_None);
 			Builder->SetExpression(PropChildExpr, &ChildExpr);
 			Builder->SetParentCustomization(ParentCustomization);
 			Builder->SetHeaderTextOverride(ChildExprDisplayName);
@@ -1417,7 +1420,7 @@ void FActorIOBlueprintFunctionExpressionBuilder::GenerateChildContent(IDetailChi
 
 				const FString ProviderID = FunctionExpr->GetFunctionPath() + TEXT(".") + ChildExprPropName;
 				FActorIOExpressionValueProviderDesc* ValueProvider = FActorIOExpressionValueProvider::Get().GetValueProvider(ProviderID);
-				if (ValueProvider)
+				if (ValueProvider && ValueProvider->ValueProviderDelegate.IsBound())
 				{
 					TSharedRef<FActorIOLiteralExpressionBuilder> LiteralBuilder = StaticCastSharedRef<FActorIOLiteralExpressionBuilder>(Builder);
 					TArray<FString> SelectableValues = ValueProvider->ValueProviderDelegate.Execute();
@@ -1531,7 +1534,7 @@ void FActorIOBlueprintFunctionExpressionBuilder::RefreshError()
 FReply FActorIOBlueprintFunctionExpressionBuilder::OnClick_FixErrors()
 {
 	FActorIOBlueprintFunctionExpression* FunctionExpr = Expr ? Expr->GetMutablePtr<FActorIOBlueprintFunctionExpression>() : nullptr;
-	if (!FunctionExpr || !PropExpression.IsValid()) return FReply::Handled();
+	if (!FunctionExpr || !PropExpression.IsValid() || !PropExpressionArray.IsValid()) return FReply::Handled();
 
 	if (ErrorCode == TEXT("FunctionNotFound"))
 	{
@@ -1569,7 +1572,7 @@ const UClass* FActorIOBlueprintFunctionExpressionBuilder::OnGetFunctionClass() c
 void FActorIOBlueprintFunctionExpressionBuilder::OnSetFunctionClass(const UClass* SelectedClass)
 {
 	FActorIOBlueprintFunctionExpression* FunctionExpr = Expr ? Expr->GetMutablePtr<FActorIOBlueprintFunctionExpression>() : nullptr;
-	if (!FunctionExpr || !PropExpression.IsValid()) return;
+	if (!FunctionExpr || !PropExpression.IsValid() || !PropExpressionArray.IsValid()) return;
 
 	TArray<UObject*> OuterObjects;
 	PropExpressionArray->GetOuterObjects(OuterObjects);
@@ -1605,7 +1608,7 @@ void FActorIOBlueprintFunctionExpressionBuilder::OnFunctionComboBoxOpening()
 void FActorIOBlueprintFunctionExpressionBuilder::OnFunctionComboBoxSelectionChanged(FName InName, ESelectInfo::Type InSelectType)
 {
 	FActorIOBlueprintFunctionExpression* FunctionExpr = Expr ? Expr->GetMutablePtr<FActorIOBlueprintFunctionExpression>() : nullptr;
-	if (!FunctionExpr || !PropExpression.IsValid()) return;
+	if (!FunctionExpr || !PropExpression.IsValid() || !PropExpressionArray.IsValid()) return;
 
 	TArray<UObject*> OuterObjects;
 	PropExpressionArray->GetOuterObjects(OuterObjects);
@@ -1707,7 +1710,7 @@ void FActorIOBlueprintFunctionExpressionBuilder::UpdateSelectableFunctions()
 void FActorIOBlueprintFunctionExpressionBuilder::OnClick_ReplaceFunction()
 {
 	FActorIOBlueprintFunctionExpression* FunctionExpr = Expr ? Expr->GetMutablePtr<FActorIOBlueprintFunctionExpression>() : nullptr;
-	if (!FunctionExpr || !PropExpression.IsValid()) return;
+	if (!FunctionExpr || !PropExpression.IsValid() || !PropExpressionArray.IsValid()) return;
 
 	TArray<UObject*> OuterObjects;
 	PropExpressionArray->GetOuterObjects(OuterObjects);
@@ -1765,7 +1768,7 @@ void FActorIOCompareExpressionBuilder::GenerateChildContent(IDetailChildrenBuild
 		TInstancedStruct<FActorIOExpressionBase>& ChildExpr = ExprContainer->GetExpression(ChildExpressionIdxs[0]);
 		TSharedPtr<IPropertyHandle> PropChildExpr = ParentCustomization->GetExpressionProperty(ChildExpressionIdxs[0]);
 
-		TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(ChildExpr.GetPtr()->GetTypeName());
+		TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(ChildExpr.IsValid() ? ChildExpr.GetPtr()->GetTypeName() : NAME_None);
 		Builder->SetExpression(PropChildExpr, &ChildExpr);
 		Builder->SetParentCustomization(ParentCustomization);
 		Builder->SetHeaderTextOverride(LOCTEXT("ExpressionEd_ComparisonValueA", "Value A"));
@@ -1815,7 +1818,7 @@ void FActorIOCompareExpressionBuilder::GenerateChildContent(IDetailChildrenBuild
 		TInstancedStruct<FActorIOExpressionBase>& ChildExpr = ExprContainer->GetExpression(ChildExpressionIdxs[1]);
 		TSharedPtr<IPropertyHandle> PropChildExpr = ParentCustomization->GetExpressionProperty(ChildExpressionIdxs[1]);
 
-		TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(ChildExpr.GetPtr()->GetTypeName());
+		TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(ChildExpr.IsValid() ? ChildExpr.GetPtr()->GetTypeName() : NAME_None);
 		Builder->SetExpression(PropChildExpr, &ChildExpr);
 		Builder->SetParentCustomization(ParentCustomization);
 		Builder->SetHeaderTextOverride(LOCTEXT("ExpressionEd_ComparisonValueB", "Value B"));
@@ -1970,7 +1973,7 @@ void FActorIOGroupExpressionBuilder::GenerateChildContent(IDetailChildrenBuilder
 		TInstancedStruct<FActorIOExpressionBase>& ChildExpr = ExprContainer->GetExpression(ChildIdx);
 		TSharedPtr<IPropertyHandle> PropChildExpr = ParentCustomization->GetExpressionProperty(ChildIdx);
 
-		TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(ChildExpr.GetPtr()->GetTypeName());
+		TSharedRef<FActorIOExpressionDetailBuilder> Builder = FActorIODetailCustomizationHelper::NewExpressionDetailBuilderOfType(ChildExpr.IsValid() ? ChildExpr.GetPtr()->GetTypeName() : NAME_None);
 		Builder->SetExpression(PropChildExpr, &ChildExpr);
 		Builder->SetParentCustomization(ParentCustomization);
 		ChildrenBuilder.AddCustomBuilder(Builder);
