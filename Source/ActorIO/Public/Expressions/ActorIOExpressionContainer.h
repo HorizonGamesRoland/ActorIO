@@ -172,8 +172,14 @@ public:
 	bool ImportTextItem(const TCHAR*& Buffer, int32 PortFlags, UObject* Parent, FOutputDevice* ErrorText);
 	//~ End TStructOpsTypeTraits Interface
 
-	/** Check all expressions in the tree for any errors. Stops at the first error found. */
-	bool HasAnyErrors(FString& OutErrorCode) const;
+	/** @return Whether any of the expressions contain an error. */
+	bool HasAnyErrors() const;
+
+	/**
+	 * Check each expression in the tree for any errors.
+	 * Returned elements are the expression index and the error code.
+	 */
+	TArray<TTuple<int32, FString>> GetErrors() const;
 
 	/** Log all expressions and their parent indexes to the console. */
 	void DebugDumpContainerData() const;

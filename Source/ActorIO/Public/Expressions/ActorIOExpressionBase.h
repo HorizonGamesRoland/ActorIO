@@ -154,7 +154,7 @@ public:
 
 	/**
 	 * Validates the expression and returns an error code if any issues are found.
-	 * Called automatically by the editor UI, and during Map Checks.
+	 * Called automatically by the editor UI, and the parent expression container.
 	 */
 	virtual FString CheckForErrors() const { return TEXT(""); }
 

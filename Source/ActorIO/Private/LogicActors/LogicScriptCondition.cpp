@@ -51,13 +51,13 @@ void ALogicScriptCondition::CheckForErrors()
 {
 	Super::CheckForErrors();
 
-	FString ErrorCode;
-	if (Conditions.HasAnyErrors(ErrorCode))
+	TArray<TTuple<int32, FString>> ErrorCodes = Conditions.GetErrors();
+	if (!ErrorCodes.IsEmpty())
 	{
 		FMessageLog("MapCheck").Error()
 			->AddToken(FTextToken::Create(LOCTEXT("MapCheck_Message_IOPrefix", "[I/O]")))
 			->AddToken(FUObjectToken::Create(this))
-			->AddToken(FTextToken::Create(LOCTEXT("MapCheck_Message_IOExpressionContainerError", "has an expression container with error(s).")));
+			->AddToken(FTextToken::Create(FText::Format(LOCTEXT("MapCheck_Message_IOExpressionContainerError", "contains {0} expression(s) with errors."), FText::AsNumber(ErrorCodes.Num()))));
 	}
 }
 #endif

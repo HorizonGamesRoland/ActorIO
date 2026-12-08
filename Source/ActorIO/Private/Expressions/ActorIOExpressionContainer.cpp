@@ -470,24 +470,31 @@ bool FActorIOExpressionContainer::ImportTextItem(const TCHAR*& Buffer, int32 Por
 	return false;
 }
 
-bool FActorIOExpressionContainer::HasAnyErrors(FString& OutErrorCode) const
+bool FActorIOExpressionContainer::HasAnyErrors() const
 {
-	for (const TInstancedStruct<FActorIOExpressionBase>& Expr : Expressions)
+	TArray<TTuple<int32, FString>> ErrorCodes = GetErrors();
+	return ErrorCodes.Num() > 0;
+}
+
+TArray<TTuple<int32, FString>> FActorIOExpressionContainer::GetErrors() const
+{
+	TArray<TTuple<int32, FString>> OutErrors;
+	for (int32 Idx = 0; Idx != Expressions.Num(); ++Idx)
 	{
-		if (!Expr.IsValid())
+		if (!Expressions[Idx].IsValid())
 		{
-			OutErrorCode = TEXT("InvalidExpression");
-			return true;
+			OutErrors.Emplace(Idx, TEXT("InvalidExpression"));
+			continue;
 		}
 
-		OutErrorCode = Expr.GetPtr()->CheckForErrors();
-		if (!OutErrorCode.IsEmpty())
+		FString ErrorCode = Expressions[Idx].GetPtr()->CheckForErrors();
+		if (!ErrorCode.IsEmpty())
 		{
-			return true;
+			OutErrors.Emplace(Idx, ErrorCode);
 		}
 	}
 
-	return false;
+	return OutErrors;
 }
 
 void FActorIOExpressionContainer::DebugDumpContainerData() const

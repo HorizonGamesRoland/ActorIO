@@ -952,8 +952,7 @@ void FActorIOLiteralExpressionBuilder::RefreshError()
 			FText::FromString(LiteralExpr->GetLiteralValue()),
 			FText::FromString(PropType)));
 	}
-
-	if (ErrorCode == TEXT("UnquotedWhitespace"))
+	else if (ErrorCode == TEXT("UnquotedWhitespace"))
 	{
 		ErrorButton->SetToolTipText(LOCTEXT("ExpressionEd_UnquotedWhitespace", "Whitespace character requires string to be quoted!"));
 	}
