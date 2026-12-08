@@ -83,6 +83,15 @@ FString FActorIOLiteralExpression::CheckForErrors() const
 		}
 	}
 
+	if (!LiteralValue.IsEmpty() && LiteralValue.Contains(TEXT(" ")))
+	{
+		const int32 LastCharIndex = LiteralValue.Len() - 1;
+		if (LiteralValue[0] != '"' || LiteralValue[LastCharIndex] != '"')
+		{
+			return TEXT("UnquotedWhitespace");
+		}
+	}
+
 	return TEXT("");
 }
 
@@ -444,18 +453,7 @@ bool FActorIOBlueprintFunctionExpression::Evaluate(FExpressionEvaluationContext&
 	// Start building the command by getting the quoted name of the function.
 	// Quotes are needed to support function names with whitespaces.
 	FString Command = FunctionName.ToString();
-	{
-		if (Command.IsEmpty() || Command[0] != '"')
-		{
-			Command.InsertAt(0, '"');
-		}
-
-		const int32 LastCharIndex = Command.Len() - 1;
-		if (Command[LastCharIndex] != '"')
-		{
-			Command.AppendChar('"');
-		}
-	}
+	FActorIOExpressionParser::AppendQuotes(Command);
 
 	// Go through child expressions and append their results for use as parameters.
 	const int32 SelfIdx = ExprContainer->GetExpressionIdx(this);

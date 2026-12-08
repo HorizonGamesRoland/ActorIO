@@ -952,6 +952,11 @@ void FActorIOLiteralExpressionBuilder::RefreshError()
 			FText::FromString(LiteralExpr->GetLiteralValue()),
 			FText::FromString(PropType)));
 	}
+
+	if (ErrorCode == TEXT("UnquotedWhitespace"))
+	{
+		ErrorButton->SetToolTipText(LOCTEXT("ExpressionEd_UnquotedWhitespace", "Whitespace character requires string to be quoted!"));
+	}
 }
 
 FReply FActorIOLiteralExpressionBuilder::OnClick_FixErrors()
@@ -973,6 +978,25 @@ FReply FActorIOLiteralExpressionBuilder::OnClick_FixErrors()
 		PropExpression->NotifyPreChange();
 
 		LiteralExpr->SetLiteralValueToDefault();
+
+		PropExpression->NotifyPostChange(EPropertyChangeType::ValueSet);
+	}
+	else if (ErrorCode == TEXT("UnquotedWhitespace"))
+	{
+		TArray<UObject*> OuterObjects;
+		PropExpression->GetOuterObjects(OuterObjects);
+
+		const FScopedTransaction Transaction(LOCTEXT("FixActorIOExpression", "Fix ActorIO Expression"));
+		for (UObject* OuterObject : OuterObjects)
+		{
+			OuterObject->Modify();
+		}
+
+		PropExpression->NotifyPreChange();
+
+		FString ValueStr = LiteralExpr->GetLiteralValue();
+		FActorIOExpressionParser::AppendQuotes(ValueStr);
+		LiteralExpr->SetLiteralValue(ValueStr);
 
 		PropExpression->NotifyPostChange(EPropertyChangeType::ValueSet);
 	}
@@ -1015,6 +1039,34 @@ void FActorIOLiteralExpressionBuilder::ClearSelectableValues()
 	SelectableValues.Reset();
 }
 
+TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateDefaultValueWidget(FActorIOLiteralExpression* LiteralExpr)
+{
+	CurrentValue = LiteralExpr->GetLiteralValue();
+	return SAssignNew(DefaultEditableTextBox, SEditableTextBox)
+		.Font(IDetailLayoutBuilder::GetDetailFont())
+		.Text(FText::FromString(LiteralExpr->GetLiteralValue()))
+		.OnTextChanged_Lambda([this](const FText& InText)
+		{
+			const FString Str = InText.ToString();
+			if (!Str.IsEmpty() && Str.Contains(TEXT(" ")))
+			{
+				const int32 LastCharIndex = Str.Len() - 1;
+				if (Str[0] != '"' || Str[LastCharIndex] != '"')
+				{
+					DefaultEditableTextBox->SetError(LOCTEXT("ExpressionEd_UnquotedWhitespace", "Whitespace character requires string to be quoted!"));
+					return;
+				}
+			}
+
+			DefaultEditableTextBox->SetError(TEXT(""));
+		})
+		.OnTextCommitted_Lambda([this](const FText& InText, ETextCommit::Type InCommitType)
+		{
+			CurrentValue = InText.ToString();
+			SetLiteralValue(InText.ToString());
+		});
+}
+
 TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateValueSelectorWidget(FActorIOLiteralExpression* LiteralExpr)
 {
 	CurrentValue = LiteralExpr->GetLiteralValue();
@@ -1046,7 +1098,7 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateValueSelectorWidge
 					{
 						return *Other == ValueStr;
 					});
-					
+
 					if (!bIsValidValue)
 					{
 						return FStyleColors::Error;
@@ -1056,19 +1108,6 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateValueSelectorWidge
 				return FSlateColor::UseForeground();
 			})
 		];
-}
-
-TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateDefaultValueWidget(FActorIOLiteralExpression* LiteralExpr)
-{
-	CurrentValue = LiteralExpr->GetLiteralValue();
-	return SNew(SEditableTextBox)
-		.Font(IDetailLayoutBuilder::GetDetailFont())
-		.Text(FText::FromString(LiteralExpr->GetLiteralValue()))
-		.OnTextCommitted_Lambda([this](const FText& InText, ETextCommit::Type InCommitType)
-		{
-			CurrentValue = InText.ToString();
-			SetLiteralValue(InText.ToString());
-		});
 }
 
 TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateNumericValueWidget(FActorIOLiteralExpression* LiteralExpr, bool bInteger)

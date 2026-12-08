@@ -301,13 +301,16 @@ protected:
 	 */
 	FVariant CurrentValue;
 
-protected:
+	/** Edit box of the default value widget. */
+	TSharedPtr<class SEditableTextBox> DefaultEditableTextBox;
 
-	/** @return Value widget for picking from the optional list of selectable values. */
-	TSharedRef<SWidget> GenerateValueSelectorWidget(struct FActorIOLiteralExpression* LiteralExpr);
+protected:
 
 	/** @return Value widget for editing a string. */
 	TSharedRef<SWidget> GenerateDefaultValueWidget(struct FActorIOLiteralExpression* LiteralExpr);
+
+	/** @return Value widget for picking from the optional list of selectable values. */
+	TSharedRef<SWidget> GenerateValueSelectorWidget(struct FActorIOLiteralExpression* LiteralExpr);
 
 	/** @return Value widget for editing a float or integer number. */
 	TSharedRef<SWidget> GenerateNumericValueWidget(struct FActorIOLiteralExpression* LiteralExpr, bool bInteger);

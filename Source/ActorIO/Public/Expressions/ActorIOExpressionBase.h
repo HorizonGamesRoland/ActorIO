@@ -231,5 +231,8 @@ public:
 	static bool ParseBracket(const FString& Str, FString& OutPrefix, FString& OutData);
 
 	/** Turns Str into (Str) if it isn't already in brackets or bForceAppend is on. */
-	static void AppendBracket(FString& Str, bool bForceAppend);
+	static void AppendBracket(FString& Str, bool bForceAppend = false);
+
+	/** Turns Str into "Str" if it isn't already in quotes or bForceAppend is on. */
+	static void AppendQuotes(FString& Str, bool bForceAppend = false);
 };
