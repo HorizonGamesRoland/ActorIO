@@ -289,9 +289,9 @@ TInstancedStruct<FActorIOExpressionBase> FActorIOBlueprintFunctionExpression::Ma
 bool FActorIOBlueprintFunctionExpression::InitFromString(const FString& Str)
 {
 	// Example valid strings:
-	// - func()
-	// - func(/Script/BP_ExpressionLib_C:TestFunction()
-	// - func(not(/Script/BP_ExpressionLib_C:TestFunction(func(/Script/BP_ExpressionLib_C:ConstTrue),val(1.0))))
+	// - bpfunc()
+	// - bpfunc(/Script/BP_ExpressionLib_C:TestFunction()
+	// - bpfunc(not(/Script/BP_ExpressionLib_C:TestFunction(bpfunc(/Script/BP_ExpressionLib_C:ConstTrue),val(1.0))))
 
 	FString Prefix;
 	FString Data;
@@ -300,7 +300,7 @@ bool FActorIOBlueprintFunctionExpression::InitFromString(const FString& Str)
 		return false;
 	}
 
-	if (Prefix != TEXT("func"))
+	if (Prefix != TEXT("bpfunc"))
 	{
 		return false;
 	}
@@ -421,7 +421,7 @@ FString FActorIOBlueprintFunctionExpression::ToString() const
 		FuncData = FString::Printf(TEXT("not(%s)"), *DataToWrap);
 	}
 
-	return FString::Printf(TEXT("func(%s)"), *FuncData);
+	return FString::Printf(TEXT("bpfunc(%s)"), *FuncData);
 }
 
 bool FActorIOBlueprintFunctionExpression::Evaluate(FExpressionEvaluationContext& InContext, FString& OutReturnValue)
@@ -947,8 +947,8 @@ bool FActorIOGroupExpression::InitFromString(const FString& Str)
 	// Example valid strings:
 	// - and()
 	// - or
-	// - and(func(...),func(...))
-	// - or(func(...),func(...),eq(...))
+	// - and(bpfunc(...),bpfunc(...))
+	// - or(bpfunc(...),bpfunc(...),eq(...))
 
 	FString Prefix;
 	FString Data;

@@ -17,7 +17,7 @@ void FActorIOModule::StartupModule()
 {
 	ExpressionRegistry = MakeUnique<FActorIOExpressionRegistry>();
 	ExpressionRegistry->RegisterExpression("Literal", LOCTEXT("LiteralExpressionName", "Literal"), FOnGetExpressionInstance::CreateStatic(FActorIOLiteralExpression::MakeInstance), TEXT("val"));
-	ExpressionRegistry->RegisterExpression("BlueprintFunction", LOCTEXT("BlueprintFunctionExpressionName", "Blueprint Function"), FOnGetExpressionInstance::CreateStatic(FActorIOBlueprintFunctionExpression::MakeInstance), TEXT("func"));
+	ExpressionRegistry->RegisterExpression("BlueprintFunction", LOCTEXT("BlueprintFunctionExpressionName", "Blueprint Function"), FOnGetExpressionInstance::CreateStatic(FActorIOBlueprintFunctionExpression::MakeInstance), TEXT("bpfunc"));
 	ExpressionRegistry->RegisterExpression("Compare", LOCTEXT("CompareExpressionName", "Compare"), FOnGetExpressionInstance::CreateStatic(FActorIOCompareExpression::MakeInstance), TEXT("eq,ne,lt,le,gt,ge"));
 	ExpressionRegistry->RegisterExpression("Group", LOCTEXT("GroupExpressionName", "Group"), FOnGetExpressionInstance::CreateStatic(FActorIOGroupExpression::MakeInstance), TEXT("and,or"));
 }
