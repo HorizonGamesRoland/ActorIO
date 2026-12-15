@@ -6,7 +6,8 @@
 #include "Widgets/SToolTip.h"
 
 /**
- * Custom tooltip widget used for I/O events and functions in the editor.
+ * Custom tooltip widget that displays an additional small label text at the bottom.
+ * Used for displaying function tooltip and path information in the editor.
  */
 class ACTORIOEDITOR_API SActorIOTooltip : public SToolTip
 {
@@ -15,14 +16,14 @@ class ACTORIOEDITOR_API SActorIOTooltip : public SToolTip
 public:
 
 	SLATE_BEGIN_ARGS(SActorIOTooltip)
-		: _RegistryId(NAME_None)
-		, _Description(FText::GetEmpty())
+		: _MainText(FText::GetEmpty())
+		, _Label(FText::GetEmpty())
 	{}
 
-	/** Id of the I/O event or function. */
-	SLATE_ATTRIBUTE(FName, RegistryId)
-	/** Description of the I/O event or function. Essentially this is the tooltip text. */
-	SLATE_ATTRIBUTE(FText, Description)
+	/** Main tooltip text. */
+	SLATE_ATTRIBUTE(FText, MainText)
+	/** Small label text below the actual tooltip. */
+	SLATE_ATTRIBUTE(FText, Label)
 
 	SLATE_END_ARGS()
 

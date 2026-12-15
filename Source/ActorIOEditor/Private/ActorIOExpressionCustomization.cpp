@@ -8,6 +8,7 @@
 #include "Expressions/ActorIOExpressions.h"
 #include "Expressions/ActorIOExpressionContainer.h"
 #include "Expressions/ActorIOExpressionRegistry.h"
+#include "Widgets/SActorIOTooltip.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Input/SButton.h"
@@ -1551,7 +1552,9 @@ void FActorIOBlueprintFunctionExpressionBuilder::RefreshHeader()
 			}
 
 			HeaderText->SetText(FText::Format(LOCTEXT("ExpressionEd_FuncName", "{0} ({1})"), FuncDisplayName, ClassDisplayName));
-			HeaderText->SetToolTipText(FuncTooltip);
+			HeaderText->SetToolTip(SNew(SActorIOTooltip)
+				.MainText(FuncTooltip)
+				.Label(FText::FromString(FunctionExpr->GetFunctionClass()->GetName() + TEXT(".") + FunctionPtr->GetName())));
 		}
 		else
 		{

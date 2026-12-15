@@ -957,11 +957,9 @@ TSharedPtr<SToolTip> SActorIOActionListViewRow::GetEventTooltip(FName InEventId)
 		return nullptr;
 	}
 
-	TSharedRef<SActorIOTooltip> TooltipWidget = SNew(SActorIOTooltip)
-		.RegistryId(InEventId)
-		.Description(TargetEvent->TooltipText);
-
-	return TooltipWidget.ToSharedPtr();
+	return SNew(SActorIOTooltip)
+		.MainText(TargetEvent->TooltipText)
+		.Label(FText::FromName(InEventId));
 }
 
 FText SActorIOActionListViewRow::GetFunctionDisplayName(FName InFunctionId) const
@@ -1008,8 +1006,8 @@ TSharedPtr<SToolTip> SActorIOActionListViewRow::GetFunctionTooltip(FName InFunct
 		// Since the actor is currently invalid we cannot verify that the function is valid either,
 		// but it might be so we are not treating this as error.
 		return SNew(SActorIOTooltip)
-			.RegistryId(InFunctionId)
-			.Description(LOCTEXT("ActionListViewRow.UnverifiedFunction", "Function reference cannot be verified because the target is unloaded."));
+			.MainText(LOCTEXT("ActionListViewRow.UnverifiedFunction", "Function reference cannot be verified because the target is unloaded."))
+			.Label(FText::FromName(InFunctionId));
 	}
 
 	const FActorIOFunction* TargetFunction = ValidFunctions.GetFunction(InFunctionId);
@@ -1019,8 +1017,8 @@ TSharedPtr<SToolTip> SActorIOActionListViewRow::GetFunctionTooltip(FName InFunct
 	}
 
 	return SNew(SActorIOTooltip)
-		.RegistryId(InFunctionId)
-		.Description(TargetFunction->TooltipText);
+		.MainText(TargetFunction->TooltipText)
+		.Label(FText::FromName(InFunctionId));
 }
 
 void SActorIOActionListViewRow::UpdateFunctionArgumentsErrorText(const FText& InArguments)

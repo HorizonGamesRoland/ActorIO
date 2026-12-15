@@ -14,8 +14,8 @@ void SActorIOTooltip::PrivateRegisterAttributes(FSlateAttributeInitializer& Attr
 BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
 void SActorIOTooltip::Construct(const FArguments& InArgs)
 {
-	const FName& InRegistryId = InArgs._RegistryId.Get();
-	const FText& InDescription = InArgs._Description.Get();
+	const FText& InMainText = InArgs._MainText.Get();
+	const FText& InLabel = InArgs._Label.Get();
 
 	SToolTip::Construct
 	(
@@ -29,24 +29,24 @@ void SActorIOTooltip::Construct(const FArguments& InArgs)
 			.AutoHeight()
 			[
 				SNew(STextBlock)
-				.Text(InDescription)
+				.Text(InMainText)
 				.Font(FCoreStyle::Get().GetFontStyle("ToolTip.Font"))
 				.ColorAndOpacity(FLinearColor::Black)
 				.WrapTextAt_Static(&SToolTip::GetToolTipWrapWidth)
-				.Visibility(InDescription.IsEmptyOrWhitespace() ? EVisibility::Collapsed : EVisibility::Visible)
+				.Visibility(InMainText.IsEmptyOrWhitespace() ? EVisibility::Collapsed : EVisibility::Visible)
 			]
 			+ SVerticalBox::Slot()
 			.AutoHeight()
 			[
 				SNew(SSpacer)
 				.Size(FVector2D(0.0f, 5.0f))
-				.Visibility(InDescription.IsEmptyOrWhitespace() ? EVisibility::Collapsed : EVisibility::Visible)
+				.Visibility(InMainText.IsEmptyOrWhitespace() ? EVisibility::Collapsed : EVisibility::Visible)
 			]
 			+ SVerticalBox::Slot()
 			.AutoHeight()
 			[
 				SNew(STextBlock)
-				.Text(FText::FromName(InRegistryId))
+				.Text(InLabel)
 				.TextStyle(FAppStyle::Get(), "Documentation.SDocumentationTooltipSubdued")
 				.WrapTextAt_Static(&SToolTip::GetToolTipWrapWidth)
 			]
