@@ -29,6 +29,7 @@ public:
 
 protected:
 
+	/** Expressions that make up the action. */
 	UPROPERTY(EditInstanceOnly, Category = "Script Action", meta = (HideRootExpression))
 	FActorIOExpressionContainer Actions;
 

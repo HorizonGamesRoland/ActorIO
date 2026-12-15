@@ -33,6 +33,7 @@ public:
 
 protected:
 
+	/** Expressions that make up the condition. */
 	UPROPERTY(EditInstanceOnly, Category = "Script Condition", meta = (HideRootExpression))
 	FActorIOExpressionContainer Conditions;
 

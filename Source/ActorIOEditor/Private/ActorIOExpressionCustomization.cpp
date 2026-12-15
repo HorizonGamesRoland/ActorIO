@@ -160,11 +160,11 @@ void FActorIOExpressionContainerCustomization::CustomizeHeader(TSharedRef<IPrope
 				SNew(SButton)
 				.ButtonStyle(FAppStyle::Get(), "SimpleButton")
 				.IsEnabled(!bMultipleSelected)
-				.OnClicked_Lambda([this]() -> FReply
+				.OnClicked(FOnClicked::CreateSPLambda(this, [this]() -> FReply
 				{
 					OnClick_DebugExpressions();
 					return FReply::Handled();
-				})
+				}))
 				.ContentPadding(0.0f)
 				.IsFocusable(false)
 				[
@@ -528,11 +528,11 @@ void FActorIOExpressionDetailBuilder::GenerateHeaderRowContent(FDetailWidgetRow&
 			[
 				SNew(SButton)
 				.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-				.OnClicked_Lambda([this]() -> FReply
+				.OnClicked(FOnClicked::CreateSPLambda(this, [this]() -> FReply
 				{
 					OnClick_Negate();
 					return FReply::Handled();
-				})
+				}))
 				.ContentPadding(0.0f)
 				.IsFocusable(false)
 				[
@@ -566,11 +566,11 @@ void FActorIOExpressionDetailBuilder::GenerateHeaderRowContent(FDetailWidgetRow&
 			[
 				SNew(SButton)
 				.ButtonStyle(FAppStyle::Get(), "SimpleButton")
-				.OnClicked_Lambda([this]() -> FReply
+				.OnClicked(FOnClicked::CreateSPLambda(this, [this]() -> FReply
 				{
 					OnClick_Remove();
 					return FReply::Handled();
-				})
+				}))
 				.ContentPadding(0.0f)
 				.IsFocusable(false)
 				[
@@ -1043,8 +1043,11 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateDefaultValueWidget
 	CurrentValue = LiteralExpr->GetLiteralValue();
 	return SAssignNew(DefaultEditableTextBox, SEditableTextBox)
 		.Font(IDetailLayoutBuilder::GetDetailFont())
-		.Text(FText::FromString(LiteralExpr->GetLiteralValue()))
-		.OnTextChanged_Lambda([this](const FText& InText)
+		.Text(TAttribute<FText>::CreateSPLambda(this, [this]()
+		{
+			return FText::FromString(CurrentValue.GetValue<FString>());
+		}))
+		.OnTextChanged(FOnTextChanged::CreateSPLambda(this, [this](const FText& InText)
 		{
 			const FString Str = InText.ToString();
 			if (!Str.IsEmpty() && Str.Contains(TEXT(" ")))
@@ -1058,12 +1061,12 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateDefaultValueWidget
 			}
 
 			DefaultEditableTextBox->SetError(TEXT(""));
-		})
-		.OnTextCommitted_Lambda([this](const FText& InText, ETextCommit::Type InCommitType)
+		}))
+		.OnTextCommitted(FOnTextCommitted::CreateSPLambda(this, [this](const FText& InText, ETextCommit::Type InCommitType)
 		{
 			CurrentValue = InText.ToString();
 			SetLiteralValue(InText.ToString());
-		});
+		}));
 }
 
 TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateValueSelectorWidget(FActorIOLiteralExpression* LiteralExpr)
@@ -1071,23 +1074,23 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateValueSelectorWidge
 	CurrentValue = LiteralExpr->GetLiteralValue();
 	return SNew(SComboBox<TSharedPtr<FString>>)
 		.OptionsSource(&SelectableValues.GetValue())
-		.OnGenerateWidget_Lambda([](TSharedPtr<FString> InItem)
+		.OnGenerateWidget(SComboBox<TSharedPtr<FString>>::FOnGenerateWidget::CreateSPLambda(this, [](TSharedPtr<FString> InItem)
 		{
 			return SNew(STextBlock)
 				.Font(IDetailLayoutBuilder::GetDetailFont())
 				.Text(FText::FromString(*InItem));
-		})
-		.OnSelectionChanged_Lambda([this](TSharedPtr<FString> InItem, ESelectInfo::Type InSelectType)
+		}))
+		.OnSelectionChanged(SComboBox<TSharedPtr<FString>>::FOnSelectionChanged::CreateSPLambda(this, [this](TSharedPtr<FString> InItem, ESelectInfo::Type InSelectType)
 		{
 			CurrentValue = *InItem;
 			SetLiteralValue(*InItem);
-		})
+		}))
 		.Content()
 		[
 			SNew(STextBlock)
 			.Font(IDetailLayoutBuilder::GetDetailFont())
 			.Text(FText::FromString(LiteralExpr->GetLiteralValue()))
-			.ColorAndOpacity_Lambda([this]()
+			.ColorAndOpacity(TAttribute<FSlateColor>::CreateSPLambda(this, [this]()
 			{
 				const FString ValueStr = CurrentValue.GetValue<FString>();
 				if (!ValueStr.IsEmpty())
@@ -1105,7 +1108,7 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateValueSelectorWidge
 				}
 
 				return FSlateColor::UseForeground();
-			})
+			}))
 		];
 }
 
@@ -1119,19 +1122,19 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateNumericValueWidget
 		return SNew(SNumericEntryBox<int32>)
 			.Font(IDetailLayoutBuilder::GetDetailFont())
 			.AllowSpin(false)
-			.Value_Lambda([this]()
+			.Value(TAttribute<TOptional<int32>>::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<int32>();
-			})
-			.OnValueChanged_Lambda([this](const int32 InNewValue)
+			}))
+			.OnValueChanged(SNumericEntryBox<int32>::FOnValueChanged::CreateSPLambda(this, [this](const int32 InNewValue)
 			{
 				CurrentValue = InNewValue;
-			})
-			.OnValueCommitted_Lambda([this](const int32 InNewValue, ETextCommit::Type InCommitType)
+			}))
+			.OnValueCommitted(SNumericEntryBox<int32>::FOnValueCommitted::CreateSPLambda(this, [this](const int32 InNewValue, ETextCommit::Type InCommitType)
 			{
 				CurrentValue = InNewValue;
 				SetLiteralValue(FString::FromInt(InNewValue));
-			});
+			}));
 	}
 	else
 	{
@@ -1145,19 +1148,19 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateNumericValueWidget
 			.MaxValue(TOptional<float>())
 			.MinSliderValue(TOptional<float>())
 			.MaxSliderValue(TOptional<float>())
-			.Value_Lambda([this]()
+			.Value(TAttribute<TOptional<float>>::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<float>();
-			})
-			.OnValueChanged_Lambda([this](const float InNewValue)
+			}))
+			.OnValueChanged(SNumericEntryBox<float>::FOnValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 			{
 				CurrentValue = InNewValue;
-			})
-			.OnValueCommitted_Lambda([this](const float InNewValue, ETextCommit::Type InCommitType)
+			}))
+			.OnValueCommitted(SNumericEntryBox<float>::FOnValueCommitted::CreateSPLambda(this, [this](const float InNewValue, ETextCommit::Type InCommitType)
 			{
 				CurrentValue = InNewValue;
 				SetLiteralValue(FString::SanitizeFloat(InNewValue));
-			});
+			}));
 	}
 }
 
@@ -1167,12 +1170,15 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateBoolValueWidget(FA
 	CurrentValue = ValueFromStr.IsSet() ? *ValueFromStr : false;
 
 	return SNew(SCheckBox)
-		.IsChecked(CurrentValue.GetValue<bool>())
-		.OnCheckStateChanged_Lambda([this](ECheckBoxState InNewState)
+		.IsChecked(TAttribute<ECheckBoxState>::CreateSPLambda(this, [this]()
+		{
+			return CurrentValue.GetValue<bool>() ? ECheckBoxState::Checked : ECheckBoxState::Unchecked;
+		}))
+		.OnCheckStateChanged(FOnCheckStateChanged::CreateSPLambda(this, [this](ECheckBoxState InNewState)
 		{
 			CurrentValue = InNewState == ECheckBoxState::Checked;
 			SetLiteralValue(InNewState == ECheckBoxState::Checked ? TEXT("True") : TEXT("False"));
-		});
+		}));
 }
 
 TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateVectorValueWidget(FActorIOLiteralExpression* LiteralExpr, bool bVector2D)
@@ -1189,27 +1195,27 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateVectorValueWidget(
 			.Font(IDetailLayoutBuilder::GetDetailFont())
 			.bColorAxisLabels(true)
 			.AllowSpin(true)
-			.X_Lambda([this]()
+			.X(TAttribute<TOptional<float>>::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<FVector2D>().X;
-			})
-			.Y_Lambda([this]()
+			}))
+			.Y(TAttribute<TOptional<float>>::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<FVector2D>().Y;
-			})
-			.OnXChanged_Lambda([this](const float InNewValue)
+			}))
+			.OnXChanged(SNumericVectorInputBox2D::FOnNumericValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 			{
 				FVector2D Vector = CurrentValue.GetValue<FVector2D>();
 				Vector.X = InNewValue;
 				CurrentValue = Vector;
-			})
-			.OnYChanged_Lambda([this](const float InNewValue)
+			}))
+			.OnYChanged(SNumericVectorInputBox2D::FOnNumericValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 			{
 				FVector2D Vector = CurrentValue.GetValue<FVector2D>();
 				Vector.Y = InNewValue;
 				CurrentValue = Vector;
-			})
-			.OnXCommitted_Lambda([this](const float InNewValue, ETextCommit::Type InCommitType)
+			}))
+			.OnXCommitted(SNumericVectorInputBox2D::FOnNumericValueCommitted::CreateSPLambda(this, [this](const float InNewValue, ETextCommit::Type InCommitType)
 			{
 				FVector2D Vector = CurrentValue.GetValue<FVector2D>();
 				Vector.X = InNewValue;
@@ -1219,8 +1225,8 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateVectorValueWidget(
 				ValueStr.ReplaceInline(TEXT(" "), TEXT(","));
 				FActorIOExpressionParser::AppendBracket(ValueStr, true);
 				SetLiteralValue(ValueStr);
-			})
-			.OnYCommitted_Lambda([this](const float InNewValue, ETextCommit::Type InCommitType)
+			}))
+			.OnYCommitted(SNumericVectorInputBox2D::FOnNumericValueCommitted::CreateSPLambda(this, [this](const float InNewValue, ETextCommit::Type InCommitType)
 			{
 				FVector2D Vector = CurrentValue.GetValue<FVector2D>();
 				Vector.Y = InNewValue;
@@ -1230,7 +1236,7 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateVectorValueWidget(
 				ValueStr.ReplaceInline(TEXT(" "), TEXT(","));
 				FActorIOExpressionParser::AppendBracket(ValueStr, true);
 				SetLiteralValue(ValueStr);
-			});
+			}));
 	}
 	else
 	{
@@ -1241,37 +1247,37 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateVectorValueWidget(
 			.Font(IDetailLayoutBuilder::GetDetailFont())
 			.bColorAxisLabels(true)
 			.AllowSpin(true)
-			.X_Lambda([this]()
+			.X(TAttribute<TOptional<float>>::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<FVector>().X;
-			})
-			.Y_Lambda([this]()
+			}))
+			.Y(TAttribute<TOptional<float>>::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<FVector>().Y;
-			})
-			.Z_Lambda([this]()
+			}))
+			.Z(TAttribute<TOptional<float>>::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<FVector>().Z;
-			})
-			.OnXChanged_Lambda([this](const float InNewValue)
+			}))
+			.OnXChanged(SNumericVectorInputBox3D::FOnNumericValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 			{
 				FVector Vector = CurrentValue.GetValue<FVector>();
 				Vector.X = InNewValue;
 				CurrentValue = Vector;
-			})
-			.OnYChanged_Lambda([this](const float InNewValue)
+			}))
+			.OnYChanged(SNumericVectorInputBox3D::FOnNumericValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 			{
 				FVector Vector = CurrentValue.GetValue<FVector>();
 				Vector.Y = InNewValue;
 				CurrentValue = Vector;
-			})
-			.OnZChanged_Lambda([this](const float InNewValue)
+			}))
+			.OnZChanged(SNumericVectorInputBox3D::FOnNumericValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 			{
 				FVector Vector = CurrentValue.GetValue<FVector>();
 				Vector.Z = InNewValue;
 				CurrentValue = Vector;
-			})
-			.OnXCommitted_Lambda([this](const float InNewValue, ETextCommit::Type InCommitType)
+			}))
+			.OnXCommitted(SNumericVectorInputBox3D::FOnNumericValueCommitted::CreateSPLambda(this, [this](const float InNewValue, ETextCommit::Type InCommitType)
 			{
 				FVector Vector = CurrentValue.GetValue<FVector>();
 				Vector.X = InNewValue;
@@ -1281,8 +1287,8 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateVectorValueWidget(
 				ValueStr.ReplaceInline(TEXT(" "), TEXT(","));
 				FActorIOExpressionParser::AppendBracket(ValueStr, true);
 				SetLiteralValue(ValueStr);
-			})
-			.OnYCommitted_Lambda([this](const float InNewValue, ETextCommit::Type InCommitType)
+			}))
+			.OnYCommitted(SNumericVectorInputBox3D::FOnNumericValueCommitted::CreateSPLambda(this, [this](const float InNewValue, ETextCommit::Type InCommitType)
 			{
 				FVector Vector = CurrentValue.GetValue<FVector>();
 				Vector.Y = InNewValue;
@@ -1292,8 +1298,8 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateVectorValueWidget(
 				ValueStr.ReplaceInline(TEXT(" "), TEXT(","));
 				FActorIOExpressionParser::AppendBracket(ValueStr, true);
 				SetLiteralValue(ValueStr);
-			})
-			.OnZCommitted_Lambda([this](const float InNewValue, ETextCommit::Type InCommitType)
+			}))
+			.OnZCommitted(SNumericVectorInputBox3D::FOnNumericValueCommitted::CreateSPLambda(this, [this](const float InNewValue, ETextCommit::Type InCommitType)
 			{
 				FVector Vector = CurrentValue.GetValue<FVector>();
 				Vector.Z = InNewValue;
@@ -1303,7 +1309,7 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateVectorValueWidget(
 				ValueStr.ReplaceInline(TEXT(" "), TEXT(","));
 				FActorIOExpressionParser::AppendBracket(ValueStr, true);
 				SetLiteralValue(ValueStr);
-			});
+			}));
 	}
 }
 
@@ -1316,37 +1322,37 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateRotatorValueWidget
 		.Font(IDetailLayoutBuilder::GetDetailFont())
 		.bColorAxisLabels(true)
 		.AllowSpin(true)
-		.Roll_Lambda([this]()
+		.Roll(TAttribute<TOptional<double>>::CreateSPLambda(this, [this]()
 		{
 			return CurrentValue.GetValue<FRotator>().Roll;
-		})
-		.Pitch_Lambda([this]()
+		}))
+		.Pitch(TAttribute<TOptional<double>>::CreateSPLambda(this, [this]()
 		{
 			return CurrentValue.GetValue<FRotator>().Pitch;
-		})
-		.Yaw_Lambda([this]()
+		}))
+		.Yaw(TAttribute<TOptional<double>>::CreateSPLambda(this, [this]()
 		{
 			return CurrentValue.GetValue<FRotator>().Yaw;
-		})
-		.OnRollChanged_Lambda([this](const float InNewValue)
+		}))
+		.OnRollChanged(SNumericRotatorInputBox<FRotator::FReal>::FOnNumericValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 		{
 			FRotator Rotator = CurrentValue.GetValue<FRotator>();
 			Rotator.Roll = InNewValue;
 			CurrentValue = Rotator;
-		})
-		.OnPitchChanged_Lambda([this](const float InNewValue)
+		}))
+		.OnPitchChanged(SNumericRotatorInputBox<FRotator::FReal>::FOnNumericValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 		{
 			FRotator Rotator = CurrentValue.GetValue<FRotator>();
 			Rotator.Pitch = InNewValue;
 			CurrentValue = Rotator;
-		})
-		.OnYawChanged_Lambda([this](const float InNewValue)
+		}))
+		.OnYawChanged(SNumericRotatorInputBox<FRotator::FReal>::FOnNumericValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 		{
 			FRotator Rotator = CurrentValue.GetValue<FRotator>();
 			Rotator.Yaw = InNewValue;
 			CurrentValue = Rotator;
-		})
-		.OnRollCommitted_Lambda([this](const float InNewValue, ETextCommit::Type InCommitType)
+		}))
+		.OnRollCommitted(SNumericRotatorInputBox<FRotator::FReal>::FOnNumericValueCommitted::CreateSPLambda(this, [this](const float InNewValue, ETextCommit::Type InCommitType)
 		{
 			FRotator Rotator = CurrentValue.GetValue<FRotator>();
 			Rotator.Roll = InNewValue;
@@ -1356,8 +1362,8 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateRotatorValueWidget
 			ValueStr.ReplaceInline(TEXT(" "), TEXT(","));
 			FActorIOExpressionParser::AppendBracket(ValueStr, true);
 			SetLiteralValue(ValueStr);
-		})
-		.OnPitchCommitted_Lambda([this](const float InNewValue, ETextCommit::Type InCommitType)
+		}))
+		.OnPitchCommitted(SNumericRotatorInputBox<FRotator::FReal>::FOnNumericValueCommitted::CreateSPLambda(this, [this](const float InNewValue, ETextCommit::Type InCommitType)
 		{
 			FRotator Rotator = CurrentValue.GetValue<FRotator>();
 			Rotator.Pitch = InNewValue;
@@ -1367,8 +1373,8 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateRotatorValueWidget
 			ValueStr.ReplaceInline(TEXT(" "), TEXT(","));
 			FActorIOExpressionParser::AppendBracket(ValueStr, true);
 			SetLiteralValue(ValueStr);
-		})
-		.OnYawCommitted_Lambda([this](const float InNewValue, ETextCommit::Type InCommitType)
+		}))
+		.OnYawCommitted(SNumericRotatorInputBox<FRotator::FReal>::FOnNumericValueCommitted::CreateSPLambda(this, [this](const float InNewValue, ETextCommit::Type InCommitType)
 		{
 			FRotator Rotator = CurrentValue.GetValue<FRotator>();
 			Rotator.Yaw = InNewValue;
@@ -1378,7 +1384,7 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateRotatorValueWidget
 			ValueStr.ReplaceInline(TEXT(" "), TEXT(","));
 			FActorIOExpressionParser::AppendBracket(ValueStr, true);
 			SetLiteralValue(ValueStr);
-		});
+		}));
 }
 
 //=======================================================
