@@ -454,15 +454,15 @@ bool UActorIOSubsystemBase::ExecuteCommand(UObject* Target, const TCHAR* Str, FO
      *   - FindFunction and ProcessEvent are called on Target.
      *   - Add IsValid check for Target before finding UFunction.
      *   - Use Ar.Logf instead of UE_LOG(LogScriptCore) because LogScriptCore is static therefore its verbosity cannot be changed.
-     *   - Auto initialize world context properties to support static functions.
+     *   - Auto initialize world context properties.
      *   - Skip importing value for 'out' properties that are not passed by 'ref'.
      *   - Skip CPP param default value initialization because it only works in editor and not packaged games.
      *   - Add return property accessor function.
      *   - Return success/failure properly.
      */
 
-#if UE_VERSION_NEWER_THAN(5, 8, ENGINE_PATCH_VERSION) // <- patch version doesn't matter
-#error "Review latest implementation of UObject::CallFunctionByNameWithString then update UE version comparison."
+#if UE_VERSION_NEWER_THAN(5, 9, ENGINE_PATCH_VERSION) // <- patch version doesn't matter
+#error "Review latest implementation of UObject::CallFunctionByNameWithArguments then update UE version comparison."
 #endif
 
     // Find an exec function.
@@ -531,10 +531,7 @@ bool UActorIOSubsystemBase::ExecuteCommand(UObject* Target, const TCHAR* Str, FO
         }
 
         /**
-         * AUTO INITIALIZE WORLD CONTEXT PROPERTIES TO SUPPORT STATIC FUNCTIONS
-         * 
-         * I'm not exactly sure why this is needed.
-         * The code above is intended to do the same thing, but it did not work for static functions.
+         * AUTO INITIALIZE WORLD CONTEXT PROPERTIES
          */
         if (IActorIO::IsWorldContextProperty(PropertyParam) && Executor)
         {

@@ -21,6 +21,7 @@ public class ActorIO : ModuleRules
         });
 
         AddInstancedStructSupport(Target);
+        AddCascadeSupport(Target);
     }
 
     private void AddInstancedStructSupport(ReadOnlyTargetRules Target)
@@ -40,6 +41,16 @@ public class ActorIO : ModuleRules
             // TInstancedStruct is part of the StructUtils plugin.
             PublicDependencyModuleNames.Add("StructUtils");
             PrivateDefinitions.Add("INSTANCED_STRUCT_H=\"InstancedStruct.h\"");
+        }
+    }
+
+    private void AddCascadeSupport(ReadOnlyTargetRules Target)
+    {
+        if (Target.Version.MajorVersion == 5 && Target.Version.MinorVersion >= 9)
+        {
+            // UE 5.9+:
+            // Cascade particle system is moved from the Engine module to its own plugin.
+            PrivateDependencyModuleNames.Add("CascadeRuntime");
         }
     }
 }
