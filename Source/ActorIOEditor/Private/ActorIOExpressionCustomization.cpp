@@ -1043,10 +1043,10 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateDefaultValueWidget
 	CurrentValue = LiteralExpr->GetLiteralValue();
 	return SAssignNew(DefaultEditableTextBox, SEditableTextBox)
 		.Font(IDetailLayoutBuilder::GetDetailFont())
-		.Text(TAttribute<FText>::CreateSPLambda(this, [this]()
+		.Text(TAttribute<FText>::Create(TAttribute<FText>::FGetter::CreateSPLambda(this, [this]()
 		{
 			return FText::FromString(CurrentValue.GetValue<FString>());
-		}))
+		})))
 		.OnTextChanged(FOnTextChanged::CreateSPLambda(this, [this](const FText& InText)
 		{
 			const FString Str = InText.ToString();
@@ -1090,7 +1090,7 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateValueSelectorWidge
 			SNew(STextBlock)
 			.Font(IDetailLayoutBuilder::GetDetailFont())
 			.Text(FText::FromString(LiteralExpr->GetLiteralValue()))
-			.ColorAndOpacity(TAttribute<FSlateColor>::CreateSPLambda(this, [this]()
+			.ColorAndOpacity(TAttribute<FSlateColor>::Create(TAttribute<FSlateColor>::FGetter::CreateSPLambda(this, [this]()
 			{
 				const FString ValueStr = CurrentValue.GetValue<FString>();
 				if (!ValueStr.IsEmpty())
@@ -1108,7 +1108,7 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateValueSelectorWidge
 				}
 
 				return FSlateColor::UseForeground();
-			}))
+			})))
 		];
 }
 
@@ -1122,10 +1122,10 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateNumericValueWidget
 		return SNew(SNumericEntryBox<int32>)
 			.Font(IDetailLayoutBuilder::GetDetailFont())
 			.AllowSpin(false)
-			.Value(TAttribute<TOptional<int32>>::CreateSPLambda(this, [this]()
+			.Value(TAttribute<TOptional<int32>>::Create(TAttribute<TOptional<int32>>::FGetter::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<int32>();
-			}))
+			})))
 			.OnValueChanged(SNumericEntryBox<int32>::FOnValueChanged::CreateSPLambda(this, [this](const int32 InNewValue)
 			{
 				CurrentValue = InNewValue;
@@ -1148,10 +1148,10 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateNumericValueWidget
 			.MaxValue(TOptional<float>())
 			.MinSliderValue(TOptional<float>())
 			.MaxSliderValue(TOptional<float>())
-			.Value(TAttribute<TOptional<float>>::CreateSPLambda(this, [this]()
+			.Value(TAttribute<TOptional<float>>::Create(TAttribute<TOptional<float>>::FGetter::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<float>();
-			}))
+			})))
 			.OnValueChanged(SNumericEntryBox<float>::FOnValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 			{
 				CurrentValue = InNewValue;
@@ -1170,10 +1170,10 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateBoolValueWidget(FA
 	CurrentValue = ValueFromStr.IsSet() ? *ValueFromStr : false;
 
 	return SNew(SCheckBox)
-		.IsChecked(TAttribute<ECheckBoxState>::CreateSPLambda(this, [this]()
+		.IsChecked(TAttribute<ECheckBoxState>::Create(TAttribute<ECheckBoxState>::FGetter::CreateSPLambda(this, [this]()
 		{
 			return CurrentValue.GetValue<bool>() ? ECheckBoxState::Checked : ECheckBoxState::Unchecked;
-		}))
+		})))
 		.OnCheckStateChanged(FOnCheckStateChanged::CreateSPLambda(this, [this](ECheckBoxState InNewState)
 		{
 			CurrentValue = InNewState == ECheckBoxState::Checked;
@@ -1195,14 +1195,14 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateVectorValueWidget(
 			.Font(IDetailLayoutBuilder::GetDetailFont())
 			.bColorAxisLabels(true)
 			.AllowSpin(true)
-			.X(TAttribute<TOptional<float>>::CreateSPLambda(this, [this]()
+			.X(TAttribute<TOptional<float>>::Create(TAttribute<TOptional<float>>::FGetter::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<FVector2D>().X;
-			}))
-			.Y(TAttribute<TOptional<float>>::CreateSPLambda(this, [this]()
+			})))
+			.Y(TAttribute<TOptional<float>>::Create(TAttribute<TOptional<float>>::FGetter::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<FVector2D>().Y;
-			}))
+			})))
 			.OnXChanged(SNumericVectorInputBox2D::FOnNumericValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 			{
 				FVector2D Vector = CurrentValue.GetValue<FVector2D>();
@@ -1247,18 +1247,18 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateVectorValueWidget(
 			.Font(IDetailLayoutBuilder::GetDetailFont())
 			.bColorAxisLabels(true)
 			.AllowSpin(true)
-			.X(TAttribute<TOptional<float>>::CreateSPLambda(this, [this]()
+			.X(TAttribute<TOptional<float>>::Create(TAttribute<TOptional<float>>::FGetter::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<FVector>().X;
-			}))
-			.Y(TAttribute<TOptional<float>>::CreateSPLambda(this, [this]()
+			})))
+			.Y(TAttribute<TOptional<float>>::Create(TAttribute<TOptional<float>>::FGetter::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<FVector>().Y;
-			}))
-			.Z(TAttribute<TOptional<float>>::CreateSPLambda(this, [this]()
+			})))
+			.Z(TAttribute<TOptional<float>>::Create(TAttribute<TOptional<float>>::FGetter::CreateSPLambda(this, [this]()
 			{
 				return CurrentValue.GetValue<FVector>().Z;
-			}))
+			})))
 			.OnXChanged(SNumericVectorInputBox3D::FOnNumericValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 			{
 				FVector Vector = CurrentValue.GetValue<FVector>();
@@ -1322,18 +1322,18 @@ TSharedRef<SWidget> FActorIOLiteralExpressionBuilder::GenerateRotatorValueWidget
 		.Font(IDetailLayoutBuilder::GetDetailFont())
 		.bColorAxisLabels(true)
 		.AllowSpin(true)
-		.Roll(TAttribute<TOptional<double>>::CreateSPLambda(this, [this]()
+		.Roll(TAttribute<TOptional<double>>::Create(TAttribute<TOptional<double>>::FGetter::CreateSPLambda(this, [this]()
 		{
 			return CurrentValue.GetValue<FRotator>().Roll;
-		}))
-		.Pitch(TAttribute<TOptional<double>>::CreateSPLambda(this, [this]()
+		})))
+		.Pitch(TAttribute<TOptional<double>>::Create(TAttribute<TOptional<double>>::FGetter::CreateSPLambda(this, [this]()
 		{
 			return CurrentValue.GetValue<FRotator>().Pitch;
-		}))
-		.Yaw(TAttribute<TOptional<double>>::CreateSPLambda(this, [this]()
+		})))
+		.Yaw(TAttribute<TOptional<double>>::Create(TAttribute<TOptional<double>>::FGetter::CreateSPLambda(this, [this]()
 		{
 			return CurrentValue.GetValue<FRotator>().Yaw;
-		}))
+		})))
 		.OnRollChanged(SNumericRotatorInputBox<FRotator::FReal>::FOnNumericValueChanged::CreateSPLambda(this, [this](const float InNewValue)
 		{
 			FRotator Rotator = CurrentValue.GetValue<FRotator>();
