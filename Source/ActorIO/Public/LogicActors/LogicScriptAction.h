@@ -23,7 +23,7 @@ public:
 
 public:
 
-	/** Event when the condition passes after 'Test' is called. */
+	/** Event after executing the actions. */
 	UPROPERTY(BlueprintAssignable, Category = "Events")
 	FSimpleActionDelegate OnExecute;
 
