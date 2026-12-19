@@ -5,6 +5,7 @@
 #include "Widgets/SActorIOParamsViewer.h"
 #include "Widgets/SActorIOErrorText.h"
 #include "Widgets/SActorIOTooltip.h"
+#include "ActorIOWidgetIterator.h"
 #include "ActorIOComponent.h"
 #include "ActorIOEditor.h"
 #include "ActorIOEditorSubsystem.h"
@@ -282,7 +283,7 @@ void SActorIOActionListView::OnColumnWidthChanged(const float InSize, const FNam
 //~ Begin SActorIOActionListViewRow
 //=======================================================
 
-FName SActorIOActionListViewRow::NAME_ClearComboBox = FName(TEXT("<Clear>"));
+FName SActorIOActionListViewRow::NAME_ClearComboBox = FName("<Clear>");
 
 SLATE_IMPLEMENT_WIDGET(SActorIOActionListViewRow)
 void SActorIOActionListViewRow::PrivateRegisterAttributes(FSlateAttributeInitializer& AttributeInitializer)
@@ -657,7 +658,7 @@ void SActorIOActionListViewRow::OnTargetActorIsPending()
 	SWidget* ActorPickerComboButton = nullptr;
 	FActorIOChildWidgetIterator PickerWidgetIterator(*ActorPicker.Get(), [&](SWidget& InChild) -> bool
 	{
-		if (InChild.GetType() == FName(TEXT("SComboButton"), FNAME_Find))
+		if (InChild.GetType() == FName("SComboButton", FNAME_Find))
 		{
 			ActorPickerComboButton = &InChild;
 			return false;
@@ -672,9 +673,9 @@ void SActorIOActionListViewRow::OnTargetActorIsPending()
 	FActorIOChildWidgetIterator ButtonWidgetIterator(ComboButtonInnerButton.Get(), [&](SWidget& InChild) -> bool
 	{
 		// The combo button content we care about is nested in two horizontal boxes.
-		if (InChild.GetType() == FName(TEXT("SHorizontalBox"), FNAME_Find))
+		if (InChild.GetType() == FName("SHorizontalBox", FNAME_Find))
 		{
-			if (InChild.GetParentWidget()->GetType() == FName(TEXT("SHorizontalBox"), FNAME_Find))
+			if (InChild.GetParentWidget()->GetType() == FName("SHorizontalBox", FNAME_Find))
 			{
 				// Hide the status indicator because it looks really bad.
 				TSharedRef<SImage> ActorReferenceStatusImage = StaticCastSharedRef<SImage>(InChild.GetChildren()->GetChildAt(0));
@@ -956,11 +957,9 @@ TSharedPtr<SToolTip> SActorIOActionListViewRow::GetEventTooltip(FName InEventId)
 		return nullptr;
 	}
 
-	TSharedRef<SActorIOTooltip> TooltipWidget = SNew(SActorIOTooltip)
-		.RegistryId(InEventId)
-		.Description(TargetEvent->TooltipText);
-
-	return TooltipWidget.ToSharedPtr();
+	return SNew(SActorIOTooltip)
+		.MainText(TargetEvent->TooltipText)
+		.Label(FText::FromName(InEventId));
 }
 
 FText SActorIOActionListViewRow::GetFunctionDisplayName(FName InFunctionId) const
@@ -1007,8 +1006,8 @@ TSharedPtr<SToolTip> SActorIOActionListViewRow::GetFunctionTooltip(FName InFunct
 		// Since the actor is currently invalid we cannot verify that the function is valid either,
 		// but it might be so we are not treating this as error.
 		return SNew(SActorIOTooltip)
-			.RegistryId(InFunctionId)
-			.Description(LOCTEXT("ActionListViewRow.UnverifiedFunction", "Function reference cannot be verified because the target is unloaded."));
+			.MainText(LOCTEXT("ActionListViewRow.UnverifiedFunction", "Function reference cannot be verified because the target is unloaded."))
+			.Label(FText::FromName(InFunctionId));
 	}
 
 	const FActorIOFunction* TargetFunction = ValidFunctions.GetFunction(InFunctionId);
@@ -1018,8 +1017,8 @@ TSharedPtr<SToolTip> SActorIOActionListViewRow::GetFunctionTooltip(FName InFunct
 	}
 
 	return SNew(SActorIOTooltip)
-		.RegistryId(InFunctionId)
-		.Description(TargetFunction->TooltipText);
+		.MainText(TargetFunction->TooltipText)
+		.Label(FText::FromName(InFunctionId));
 }
 
 void SActorIOActionListViewRow::UpdateFunctionArgumentsErrorText(const FText& InArguments)
@@ -1066,29 +1065,8 @@ void SActorIOActionListViewRow::OnFocusChanging(const FWeakWidgetPath& PreviousF
 			UFunction* FunctionPtr = ActionPtr->ResolveUFunction(TargetFunction);
 			if (FunctionPtr)
 			{
-				int32 NumInputParams = 0;
-				for (TFieldIterator<FProperty> It(FunctionPtr); It && It->HasAnyPropertyFlags(CPF_Parm); ++It)
-				{
-					FProperty* FunctionProp = *It;
-					checkSlow(FunctionProp);
-
-					// Do not count return property.
-					if (FunctionProp->HasAnyPropertyFlags(CPF_ReturnParm))
-					{
-						continue;
-					}
-
-					// Do not count output params, but only if they are not passed by reference
-					// since in that case the value is also an input param.
-					if (FunctionProp->HasAnyPropertyFlags(CPF_OutParm) && !FunctionProp->HasAnyPropertyFlags(CPF_ReferenceParm))
-					{
-						continue;
-					}
-
-					NumInputParams++;
-				}
-
-				if (NumInputParams > 0)
+				TArray<FProperty*> InputParams = IActorIO::GetUFunctionInputParams(FunctionPtr);
+				if (InputParams.Num() > 0)
 				{
 					GetOwnerActionListView()->ShowParamsViewer(FunctionPtr, ArgumentsBox->AsShared());
 					return;
@@ -1153,40 +1131,6 @@ FReply SActorIOActionListViewRow::HandleAcceptDrop(const FDragDropEvent& DragDro
 	GetOwnerActionListView()->RequestEditorRefresh();
 
 	return FReply::Handled();
-}
-
-
-//=======================================================
-//~ Begin FActorIOChildWidgetIterator
-//=======================================================
-
-FActorIOChildWidgetIterator::FActorIOChildWidgetIterator(SWidget& InParent, TWidgetIterationFunc InIterationFunc)
-{
-	IterationFunc = InIterationFunc;
-	Advance(InParent);
-}
-
-bool FActorIOChildWidgetIterator::Advance(SWidget& InWidget)
-{
-	if (!IterationFunc(InWidget))
-	{
-		return false;
-	}
-
-	FChildren* Children = InWidget.GetChildren();
-	if (Children && Children->Num() > 0)
-	{
-		// Recursively go into child widgets.
-		for (int32 ChildrenIdx = 0; ChildrenIdx != Children->Num(); ++ChildrenIdx)
-		{
-			if (!Advance(*Children->GetChildAt(ChildrenIdx)))
-			{
-				return false;
-			}
-		}
-	}
-
-	return true;
 }
 
 #undef LOCTEXT_NAMESPACE

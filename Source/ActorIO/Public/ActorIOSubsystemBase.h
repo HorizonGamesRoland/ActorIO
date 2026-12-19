@@ -7,6 +7,7 @@
 #include "ActorIOSubsystemBase.generated.h"
 
 class UActorIOAction;
+class ULevel;
 
 /**
  * Base implementation of the Actor I/O Subsystem.
@@ -182,7 +183,7 @@ public:
 	 * @param Ar Output device to push error messages to. Use FOutputDeviceNull if not needed.
 	 * @param Executor Object that is executing the function.
 	 */
-	virtual bool ExecuteCommand(UObject* Target, const TCHAR* Str, FOutputDevice& Ar, UObject* Executor);
+	virtual bool ExecuteCommand(UObject* Target, const TCHAR* Str, FOutputDevice& Ar, UObject* Executor, TFunction<void(FProperty*, uint8*)> ReturnPropertyAccessor = nullptr);
 
 	/** @return Reference to the global execution context. */
 	FActionExecutionContext& GetExecutionContext() { return ActionExecContext; }

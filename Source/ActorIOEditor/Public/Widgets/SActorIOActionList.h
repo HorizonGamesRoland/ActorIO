@@ -15,14 +15,14 @@ class SActorIOEditor;
  */
 namespace ColumnId
 {
-    const FName ActionType = FName(TEXT("ActionType"));
-    const FName Caller = FName(TEXT("Caller"));
-    const FName Event = FName(TEXT("Event"));
-    const FName Target = FName(TEXT("Target"));
-    const FName Action = FName(TEXT("Action"));
-    const FName Parameter = FName(TEXT("Parameter"));
-    const FName Delay = FName(TEXT("Delay"));
-    const FName OnlyOnce = FName(TEXT("OnlyOnce"));
+    const FName ActionType = FName("ActionType");
+    const FName Caller = FName("Caller");
+    const FName Event = FName("Event");
+    const FName Target = FName("Target");
+    const FName Action = FName("Action");
+    const FName Parameter = FName("Parameter");
+    const FName Delay = FName("Delay");
+    const FName OnlyOnce = FName("OnlyOnce");
 }
 
 /**
@@ -315,32 +315,4 @@ public:
 
     /** The IO action that is being dragged. */
     TWeakObjectPtr<UActorIOAction> Element;
-};
-
-
-/**
- * Class for iterating through all childs of a widget, including childrens of child widgets.
- * Iteration continues until the iterator func returns false, or we run out of widgets.
- */
-class ACTORIOEDITOR_API FActorIOChildWidgetIterator
-{
-public:
-
-    /**
-     * Callback function when iterating over a widget.
-     * Return false to stop the iterator.
-     */
-    typedef TFunction<bool(SWidget&)> TWidgetIterationFunc;
-
-    /** Constructor. */
-    FActorIOChildWidgetIterator(SWidget& InParent, TWidgetIterationFunc InIterationFunc);
-    FActorIOChildWidgetIterator() = delete;
-
-private:
-
-    /** Recursively iterate over all child widgets of the given widget. */
-    bool Advance(SWidget& InWidget);
-
-    /** Function to call whenever we iterate over a widget. */
-    TWidgetIterationFunc IterationFunc;
 };

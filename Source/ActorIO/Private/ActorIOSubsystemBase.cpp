@@ -409,26 +409,25 @@ void UActorIOSubsystemBase::ProcessMessage(const FActorIOMessage& InMessage)
         }
     }
 
-    // Get the quoted name of the function to call on the target actor.
+    // Start building the command by getting the quoted name of the function.
     // Quotes are needed to support function names with whitespaces.
-    FString FunctionName = TargetFunction->FunctionToExec;
-    if (FunctionName.Len() > 0)
+    FString Command = TargetFunction->FunctionToExec;
     {
-        if (FunctionName[0] != '"')
+        if (Command.IsEmpty() || Command[0] != '"')
         {
-            FunctionName.InsertAt(0, '"');
+            Command.InsertAt(0, '"');
         }
 
-        const int32 LastCharIndex = FunctionName.Len() - 1;
-        if (FunctionName[LastCharIndex] != '"')
+        const int32 LastCharIndex = Command.Len() - 1;
+        if (Command[LastCharIndex] != '"')
         {
-            FunctionName.AppendChar('"');
+            Command.AppendChar('"');
         }
     }
 
-    // Build the final command that is executed on the target actor.
-    // Format is: FunctionName Arg1 Arg2 Arg3 (...)
-    FString Command = FunctionName + InMessage.Arguments;
+    // Append function arguments.
+    // Final format of the command is: FunctionName Arg1 Arg2 Arg3 (...)
+    Command += InMessage.Arguments;
 
     UE_CLOG(LogIOFinalCommand, LogActorIO, Log, TEXT("Executing command: %s (Target: %s)"), *Command, *TargetObject->GetName());
 
@@ -442,7 +441,7 @@ void UActorIOSubsystemBase::ProcessMessage(const FActorIOMessage& InMessage)
     }
 }
 
-bool UActorIOSubsystemBase::ExecuteCommand(UObject* Target, const TCHAR* Str, FOutputDevice& Ar, UObject* Executor)
+bool UActorIOSubsystemBase::ExecuteCommand(UObject* Target, const TCHAR* Str, FOutputDevice& Ar, UObject* Executor, TFunction<void(FProperty*, uint8*)> ReturnPropertyAccessor)
 {
     /**
      * THIS IS A MODIFIED VERSION OF UObject::CallFunctionByNameWithString
@@ -455,13 +454,15 @@ bool UActorIOSubsystemBase::ExecuteCommand(UObject* Target, const TCHAR* Str, FO
      *   - FindFunction and ProcessEvent are called on Target.
      *   - Add IsValid check for Target before finding UFunction.
      *   - Use Ar.Logf instead of UE_LOG(LogScriptCore) because LogScriptCore is static therefore its verbosity cannot be changed.
+     *   - Auto initialize world context properties.
      *   - Skip importing value for 'out' properties that are not passed by 'ref'.
      *   - Skip CPP param default value initialization because it only works in editor and not packaged games.
+     *   - Add return property accessor function.
      *   - Return success/failure properly.
      */
 
-#if UE_VERSION_NEWER_THAN(5, 8, ENGINE_PATCH_VERSION) // <- patch version doesn't matter
-#error "Review latest implementation of UObject::CallFunctionByNameWithString then update UE version comparison."
+#if UE_VERSION_NEWER_THAN(5, 9, ENGINE_PATCH_VERSION) // <- patch version doesn't matter
+#error "Review latest implementation of UObject::CallFunctionByNameWithArguments then update UE version comparison."
 #endif
 
     // Find an exec function.
@@ -529,7 +530,20 @@ bool UActorIOSubsystemBase::ExecuteCommand(UObject* Target, const TCHAR* Str, FO
             }
         }
 
-        /*
+        /**
+         * AUTO INITIALIZE WORLD CONTEXT PROPERTIES
+         */
+        if (IActorIO::IsWorldContextProperty(PropertyParam) && Executor)
+        {
+            FObjectPropertyBase* Op = CastField<FObjectPropertyBase>(*It);
+            if (Op && Executor->IsA(Op->PropertyClass))
+            {
+                Op->SetObjectPropertyValue(Op->ContainerPtrToValuePtr<uint8>(Parms), Executor);
+                continue;
+            }
+        }
+
+        /**
          * SKIP IMPORTING VALUE FOR 'OUT' PROPERTIES THAT ARE NOT PASSED BY 'REF'
          * 
          * In Unreal's reflection system, out properties and reference properties are differentiated.
@@ -560,7 +574,7 @@ bool UActorIOSubsystemBase::ExecuteCommand(UObject* Target, const TCHAR* Str, FO
         bool bFoundDefault = false;
         bool bFailedImport = true;
 
-        /*
+        /**
          * SKIP INITIALIZE CPP FUNCTION PARAM DEFAULT VALUE
          *
          * This only works in the editor because values are being read from Function->GetMetaData (which is editor only).
@@ -614,6 +628,15 @@ bool UActorIOSubsystemBase::ExecuteCommand(UObject* Target, const TCHAR* Str, FO
     if (!bFailed)
     {
         Target->ProcessEvent(Function, Parms);
+
+        /**
+         * ACCESS RETURN PROPERTY BEFORE IT IS DESTRUCTED
+         */
+        if (ReturnPropertyAccessor)
+        {
+            FProperty* ReturnProp = IActorIO::GetUFunctionReturnProperty(Function);
+            ReturnPropertyAccessor(ReturnProp, Parms);
+        }
     }
 
     //!!destructframe see also UObject::ProcessEvent

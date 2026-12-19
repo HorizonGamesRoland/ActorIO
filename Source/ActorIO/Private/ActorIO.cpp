@@ -48,7 +48,7 @@ void FActionExecutionContext::EnterContext(UActorIOAction* InAction, void* InScr
     check(!HasContext());
     ActionPtr = InAction;
     ScriptParams = InScriptParams;
-    NamedArguments.Reset();
+    NamedArguments.Empty();
     bAborted = false;
     bProcessResult = false;
 }
@@ -67,9 +67,9 @@ bool FActionExecutionContext::HasContext() const
 
 void FActionExecutionContext::SetNamedArgument(const FString& InName, const FString& InValue)
 {
-    if (HasContext() && !InName.IsEmpty())
+    if (HasContext())
     {
-        if (!InName.StartsWith(NAMEDARGUMENT_PREFIX))
+        if (InName.IsEmpty() || !InName.StartsWith(NAMEDARGUMENT_PREFIX))
         {
             UE_LOG(LogActorIO, Error, TEXT("ActionExecutionContext: Attempted to set named argument without the required '%s' prefix. Name was: %s"), NAMEDARGUMENT_PREFIX, *InName);
             return;
@@ -311,18 +311,15 @@ bool IActorIO::ConfirmObjectIsAlive(UObject* InObject, FString& OutError)
     return true;
 }
 
-bool IActorIO::ValidateFunctionArguments(UFunction* FunctionPtr, const FString& InArguments, FText& OutError)
+TArray<FProperty*> IActorIO::GetUFunctionInputParams(UFunction* FunctionPtr, bool bExcludeGeneratedWorldContextParam)
 {
+    TArray<FProperty*> OutProperties;
     if (!ensure(FunctionPtr))
     {
         // Do nothing if function ptr is null.
-        return false;
+        return OutProperties;
     }
 
-    TArray<FString> Arguments;
-    InArguments.ParseIntoArray(Arguments, ARGUMENT_SEPARATOR, true);
-
-    int32 NumParamsExpected = 0;
     for (TFieldIterator<FProperty> It(FunctionPtr); It && It->HasAnyPropertyFlags(CPF_Parm); ++It)
     {
         FProperty* FunctionProp = *It;
@@ -341,21 +338,77 @@ bool IActorIO::ValidateFunctionArguments(UFunction* FunctionPtr, const FString& 
             continue;
         }
 
-        // #TODO: Is it possible to actually try and import the value into the FProperty and catch errors?
+        // Skip world context properties. The value for this is auto initialized by the 'ActorIO::ExecuteCommand' function.
+        if (bExcludeGeneratedWorldContextParam && IActorIO::IsWorldContextProperty(FunctionProp))
+        {
+            continue;
+        }
 
-        NumParamsExpected++;
+        OutProperties.Add(FunctionProp);
     }
 
-    if (Arguments.Num() > NumParamsExpected)
+    return OutProperties;
+}
+
+FProperty* IActorIO::GetUFunctionReturnProperty(UFunction* FunctionPtr, bool bIncludeOutParams)
+{
+    FProperty* OutProperty = nullptr;
+    if (!ensure(FunctionPtr))
+    {
+        // Do nothing if function ptr is null.
+        return OutProperty;
+    }
+
+    OutProperty = FunctionPtr->GetReturnProperty();
+
+    // If no return property is found, try to infer from out params (blueprint version of return values).
+    if (!OutProperty && FunctionPtr->HasAnyFunctionFlags(FUNC_HasOutParms))
+    {
+        for (TFieldIterator<FProperty> It(FunctionPtr); It && (It->PropertyFlags & CPF_Parm); ++It)
+        {
+            if (It->HasAllPropertyFlags(CPF_OutParm) && !It->HasAnyPropertyFlags(CPF_Deprecated | CPF_EditorOnly | CPF_ConstParm | CPF_ReferenceParm))
+            {
+                OutProperty = *It;
+                break;
+            }
+        }
+    }
+
+    return OutProperty;
+}
+
+bool IActorIO::IsWorldContextProperty(FProperty* InProperty)
+{
+    return InProperty && (InProperty->GetName() == TEXT("__WorldContext") ||
+        InProperty->GetName() == TEXT("WorldContextObject") ||
+        InProperty->GetName() == TEXT("WorldContext") ||
+        InProperty->GetName() == TEXT("WorldContextObj"));
+}
+
+bool IActorIO::ValidateFunctionArguments(UFunction* InFunctionPtr, const FString& InArguments, FText& OutError)
+{
+    if (!ensure(InFunctionPtr))
+    {
+        // Do nothing if function ptr is null.
+        return false;
+    }
+
+    TArray<FString> Arguments;
+    InArguments.ParseIntoArray(Arguments, ARGUMENT_SEPARATOR, true);
+
+    TArray<FProperty*> InputParams = IActorIO::GetUFunctionInputParams(InFunctionPtr);
+    if (Arguments.Num() > InputParams.Num())
     {
         OutError = NSLOCTEXT("ActorIO", "ArgsValidation_TooManyParams", "Too many parameters");
         return false;
     }
-    else if (Arguments.Num() < NumParamsExpected)
+    else if (Arguments.Num() < InputParams.Num())
     {
         OutError = NSLOCTEXT("ActorIO", "ArgsValidation_NotEnoughParams", "Not enough parameters");
         return false;
     }
+
+    // #TODO: Is it possible to actually try and import the value into the FProperty and catch errors?
 
     return true;
 }
